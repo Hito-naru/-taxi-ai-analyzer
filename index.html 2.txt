@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タクシーAI</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #111;
+  color: #fff;
+  text-align: center;
+}
+
+.container {
+  padding: 15px;
+}
+
+h1 {
+  font-size: 20px;
+}
+
+.status {
+  margin-bottom: 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+button {
+  padding: 15px;
+  font-size: 18px;
+  border: none;
+  border-radius: 10px;
+}
+
+.select {
+  background: #444;
+  color: #fff;
+}
+
+.active {
+  background: #00c853;
+}
+
+.ai-btn {
+  width: 100%;
+  background: #2979ff;
+  color: white;
+  font-size: 20px;
+  margin-top: 10px;
+}
+
+.result {
+  margin-top: 20px;
+  font-size: 18px;
+  line-height: 1.5;
+  background: #222;
+  padding: 15px;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🚖 タクシーAI</h1>
+
+<div class="status">
+  時間：<span id="time"></span><br>
+  場所：
+  <select id="area">
+    <option>すすきの</option>
+    <option>大通</option>
+    <option>札幌駅</option>
+    <option>郊外</option>
+  </select>
+</div>
+
+<p>人の量</p>
+<div class="grid" id="people">
+  <button class="select">少</button>
+  <button class="select">普通</button>
+  <button class="select">多</button>
+</div>
+
+<p>タクシー台数</p>
+<div class="grid" id="taxi">
+  <button class="select">少</button>
+  <button class="select">普通</button>
+  <button class="select">多</button>
+</div>
+
+<p>アプリ</p>
+<div class="grid" id="app">
+  <button class="select">×</button>
+  <button class="select">△</button>
+  <button class="select">◎</button>
+</div>
+
+<button class="ai-btn" onclick="runAI()">▶ AIに聞く</button>
+
+<div class="result" id="result">
+👉 ここに指示が出る
+</div>
+
+</div>
+
+<script>
+
+// 時間表示
+function updateTime() {
+  const now = new Date();
+  document.getElementById("time").innerText =
+    now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
+}
+setInterval(updateTime, 1000);
+updateTime();
+
+// ボタン選択
+function setupGroup(id) {
+  const buttons = document.querySelectorAll(`#${id} button`);
+  buttons.forEach(btn => {
+    btn.onclick = () => {
+      buttons.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    };
+  });
+}
+setupGroup("people");
+setupGroup("taxi");
+setupGroup("app");
+
+// 値取得
+function getValue(id) {
+  const active = document.querySelector(`#${id} .active`);
+  return active ? active.innerText : null;
+}
+
+// AIロジック（仮だが実戦仕様）
+function runAI() {
+
+  const people = getValue("people");
+  const taxi = getValue("taxi");
+  const app = getValue("app");
+  const area = document.getElementById("area").value;
+  const hour = new Date().getHours();
+
+  if (!people || !taxi || !app) {
+    alert("全部選択してくれ");
+    return;
+  }
+
+  let result = "";
+  let reason = "";
+
+  // ロジック（札幌特化）
+  if (hour >= 23 || hour < 2) {
+    if (people === "多" && taxi === "少") {
+      result = "すすきの中心で回転狙い";
+      reason = "人多い＋タクシー少ない＝即乗り";
+    } else {
+      result = "すすきの南側流し";
+      reason = "回転重視ゾーン";
+    }
+  }
+
+  else if (hour >= 2 && hour < 5) {
+    if (app === "◎") {
+      result = "アプリ待機で長距離狙い";
+      reason = "深夜は配車が強い";
+    } else {
+      result = "郊外方向狙い";
+      reason = "長距離出やすい";
+    }
+  }
+
+  else if (hour >= 18 && hour < 23) {
+    result = "すすきの外周流し";
+    reason = "飲み客拾える時間";
+  }
+
+  else {
+    result = "札幌駅 or 大通待機";
+    reason = "通勤・空港需要";
+  }
+
+  document.getElementById("result").innerHTML =
+    "👉 次：" + result + "<br>理由：" + reason;
+}
+
+</script>
+
+</body>
+</html>
